@@ -76,6 +76,7 @@ class Companion:
         key: str = "",
         value: str = "",
         strength: float = 0.7,
+        scheduled: bool = False,
     ) -> bool:
         """Commit one trusted event. Return False for a previously committed ID."""
         with self.db:
@@ -97,8 +98,10 @@ class Companion:
                 s["sent_at"] = now
             elif kind in ("remember", "opinion"):
                 s.setdefault(kind, {})[_text(key)] = _text(value, 500)
+                s.setdefault("dates", {}).setdefault(kind, {})[key] = now
             elif kind == "forget":
                 s.setdefault("remember", {}).pop(_text(key), None)
+                s.get("dates", {}).get("remember", {}).pop(key, None)
             elif kind == "feeling":
                 if key not in affect.HALF or not 0 <= strength <= 1:
                     raise ValueError("invalid feeling")
@@ -113,6 +116,11 @@ class Companion:
             elif kind == "study":
                 if key not in interests.SHARE_TOPICS:
                     raise ValueError("unknown topic")
+                if scheduled:
+                    s["schedule"] = {
+                        "index": s.get("schedule", {}).get("index", 0) + 1,
+                        "ts": now,
+                    }
                 interests.record(s, key, now, event_id)
                 studio.advance(s, key, now, event_id, _mix(s, now))
             else:

@@ -1,0 +1,16 @@
+services:
+  shuran:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      - SHURAN_API_KEY=${SHURAN_API_KEY:-}
+      - SHURAN_MODEL=${SHURAN_MODEL:-}
+      - SHURAN_BASE_URL=${SHURAN_BASE_URL:-}
+      - SHURAN_PERSONA=${SHURAN_PERSONA:-}
+      - SHURAN_LIMIT=${SHURAN_LIMIT:-40}
+      - SHURAN_OFFERS=${SHURAN_OFFERS:-0}
+    volumes:
+      - journal:/data
+volumes:
+  journal:

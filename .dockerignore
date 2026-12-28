@@ -1,0 +1,5 @@
+*
+!shuran_core/
+shuran_core/*
+!shuran_core/*.py
+!shuran_core/panel.html

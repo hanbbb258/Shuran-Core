@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shuran Core · 试聊室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ec;color:#193b39;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}header,main{max-width:1150px;margin:auto;padding:0 4vw}header{display:flex;align-items:center;gap:13px;height:94px}b{font: bold 24px Georgia;letter-spacing:-.8px}small,#mode{font-size:12px;letter-spacing:1px;color:#506764}#mode{margin-left:auto}main{display:grid;grid-template-columns:minmax(0,1fr) 32%;padding-bottom:30px}section,aside{padding:32px;border:1px solid #d7d9cf}section{background:#fffefa;display:flex;flex-direction:column;min-height:600px;height:calc(100dvh - 135px);max-height:810px}aside{border-left:0;background:#eceee5}h1,h2,p{margin:0}h1{font:normal 31px/1.4 Georgia,SimSun,serif;letter-spacing:1px}h2{font-size:15px}#log{overflow:auto;flex:1;margin:16px 0;scrollbar-width:thin}p{white-space:pre-wrap;overflow-wrap:anywhere}#log p{padding:11px 16px;border-radius:3px 17px 17px;max-width:87%;width:fit-content;background:#f1f1e9;margin:10px 0}#log .me{background:#20544f;color:white;margin:20px 0 10px auto;border-radius:17px 3px 17px 17px}button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:transparent;padding:6px 10px}button:disabled{opacity:.5}#ideas{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#ideas button{font-size:13px;border:1px solid #d8dfd8;border-radius:18px}#ideas button:hover{background:#f1f1e9}form{border:1px solid #b6c5bd;padding:12px;display:flex;align-items:end;border-radius:10px}textarea{border:0;resize:none;width:100%;background:transparent;outline-offset:3px}form button{background:#19554d;color:white;white-space:nowrap;border-radius:7px;padding:8px 17px}img{width:100%;display:block;margin:16px 0 9px}aside div{border-top:1px solid #cad3c9;margin-top:17px;padding-top:13px}aside p{font-size:14px}#error{color:#a43e1e;font-size:13px}#art{font-family:SimSun,serif}details{margin-top:15px;font-size:13px}summary{cursor:pointer}#log .welcome{background:transparent;color:#48655f;padding:14px 0;max-width:95%;line-height:1.9} @media(max-width:720px){main{display:block}section,aside{padding:18px}header{height:69px}section{height:71dvh;min-height:475px}aside{border:1px solid #d7d9cf;border-top:0}img{max-width:260px}h1{font-size:26px}b{font-size:20px}header small{display:none}}
+</style>
+<header><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#1d5952"/><circle cx="21" cy="12" r="6" fill="#ffbf72"/><path d="M4 21Q12 17 18 21T32 21M8 26H28" stroke="#faf7e6" fill="none" stroke-width="2"/></svg><b>Shuran Core</b><small> / 试聊室</small><span id="mode">连接中</span></header>
+<main><section><h1>聊聊今天的颜色</h1><div id="log" role="log"></div><p id="error" role="alert"></p><div id="ideas"><button>/remember 配色=海蓝</button><button>/opinion 配色=暖橙</button><button>你和我分别喜欢什么配色？</button></div><form><textarea aria-label="消息" required rows="2" maxlength="1600" placeholder="说点什么，或点击上方示例…"></textarea><button>发送 ↑</button></form></section>
+<aside><h2>画室 · 当前进度</h2><img alt="角色最近的数字画作"><p id="art"></p><div><small>此刻的情绪</small><p id="mood"></p></div><div><small>近期兴趣</small><p id="interests"></p></div><div><small>上一轮找回的关键词</small><p id="hits"></p></div><div><small>今日模型调用 · UTC</small><p id="calls"></p></div><details><summary>数据和指令</summary>保留最近六轮。模型模式会向配置的服务发送本轮内容、近期对话和命中资料。用 /forget 配色 删除偏好并清空近期对话。/study 摄影 记录兴趣活动。<p id="offer"></p></details></aside></main>
+<script nonce="__NONCE__">
+const $=s=>document.querySelector(s), log=$('#log'), box=$('textarea');let busy=false,previous='';
+function line(text,kind){if(!text)return;const el=document.createElement('p');el.textContent=text;el.className=kind;log.append(el)}
+function show(s){
+ $('#mode').textContent=s.cloud?'已配置云端模型':'离线演示 · 规则回复';
+ const history=JSON.stringify(s.history);if(previous!==history){previous=history;log.replaceChildren();if(!s.history.length)line('先选下方两条指令，分别记下你和角色喜欢的颜色。再问第三句，看看它能不能分清谁喜欢什么。','welcome');for(const [q,a] of s.history){line(q,'me');line(a,'other')}log.scrollTop=log.scrollHeight}
+ $('img').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.drawing||'');$('#art').textContent=s.art;
+ for(const k of ['mood','interests'])$('#'+k).textContent=Object.entries(s[k]).map(([n,v])=>n+' '+v.toFixed(2)).join(' · ')||(k==='mood'?'平静':'暂无');
+ $('#calls').textContent=s.calls+' / '+s.limit;$('#offer').textContent=s.offers?'站内分享已开启':'站内分享已关闭';
+ if(s.hits.length||!$('#hits').textContent)$('#hits').textContent=s.hits.join('、')||'暂无';
+}
+async function request(text=''){
+ if(busy)return;busy=true;const send=$('form button');send.disabled=true;
+ if(text){send.textContent='等待中';$('#error').textContent=''}
+ try{const r=await fetch('/api',{method:'POST',headers:{'X-Panel':'__NONCE__','Content-Type':'application/json'},body:JSON.stringify({op:text?'chat':'state',id:crypto.randomUUID(),text})});if(!r.ok)throw Error();const data=await r.json();if(text){if(box.value.trim()===text)box.value='';$('#hits').textContent='暂无'}show(data);if(data.notice)line(data.notice,'other')}
+ catch{$('#error').textContent='未完成。请检查服务、指令格式或模型调用上限。'}finally{busy=false;send.disabled=false;send.textContent='发送 ↑'}
+}
+$('form').onsubmit=e=>{e.preventDefault();if(box.value.trim())request(box.value.trim())};box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('form').requestSubmit()}};
+document.querySelectorAll('#ideas button').forEach(b=>b.onclick=()=>request(b.textContent));request();setInterval(()=>{if(!document.hidden)request()},30000)
+</script></html>
